@@ -1,76 +1,78 @@
-# AFib Monitor — система обнаружения фибрилляции предсердий
+# AFib Monitor — atrial fibrillation detection system
 
-Дипломный проект: **Ultra-Low-Power Atrial Fibrillation Detection via Quantized TCN on Microcontrollers**
-Автор: Бектур Асилов, COMSE-23, Ala-Too International University.
+**English** · [Русский](README.ru.md)
+
+Diploma project: **Ultra-Low-Power Atrial Fibrillation Detection via Quantized TCN on Microcontrollers**
+Author: Bektur Asilov, COMSE-23, Ala-Too International University.
 
 ```
-[CoreS3 SE + AD8232] --BLE--> [Мобильное приложение] --HTTPS--> [Бэкенд + БД] --SSE--> [Веб-кабинет врача]
- int8 TCN на ESP32-S3          ритм, живая ЭКГ, SOS,             эпизоды, тревоги,        тревоги онлайн, ЭКГ,
- статус + ЭКГ 125 Гц           дневник, запись ЭКГ               ЭКГ, симптомы            разметка, отчёт
+[CoreS3 SE + AD8232] --BLE--> [Mobile app] --HTTPS--> [Backend + DB] --SSE--> [Doctor web portal]
+ int8 TCN on ESP32-S3          rhythm, live ECG, SOS,    episodes, alerts,      live alerts, ECG,
+ status + ECG 125 Hz           diary, ECG recording      ECG, symptoms          labelling, report
 ```
 
-Нейросеть работает **на самом устройстве**. Телефон и сервер ничего не вычисляют, они только показывают, хранят и обобщают результаты.
+The neural network runs **on the device itself**. The phone and the server compute nothing; they only show, store and summarise the results.
 
-**Документация для комиссии** (требования FEI к Full-Stack дипломам): [`docs/engineering/`](docs/engineering/README.md) — требования и трассировка, архитектура с диаграммами, безопасность и приватность, отчёт о тестах, план оценки с пользователями и врачами, инструкция для проверяющего.
+**Documentation for the committee** (FEI requirements for Full-Stack diplomas): [`docs/engineering/`](docs/engineering/README.md) — requirements and traceability, architecture with diagrams, security and privacy, test report, evaluation plan with users and doctors, evaluator guide.
 
-| Папка | Что внутри | Технологии |
+| Folder | What is inside | Technologies |
 |---|---|---|
-| `firmware/` | Прошивка, модель, скрипт демонстрации, ноутбук Kaggle | Arduino / ESP32-S3, TFLite Micro, BLE |
-| `backend/` | REST API, база данных, аналитика эпизодов, тесты | Python, FastAPI, SQLAlchemy, SQLite / PostgreSQL, JWT |
-| `web/` | Сайт проекта (лендинг) и кабинет врача | React 19, TypeScript, Vite, Recharts, SSE |
-| `mobile/` | Приложение пациента (Android и iPhone) | React Native (Expo SDK 57), BLE, SVG, уведомления |
-| `docs/screenshots/` | Скриншоты для диплома и презентации | |
+| `firmware/` | Firmware, model, demo script, Kaggle notebook | Arduino / ESP32-S3, TFLite Micro, BLE |
+| `backend/` | REST API, database, episode analytics, tests | Python, FastAPI, SQLAlchemy, SQLite / PostgreSQL, JWT |
+| `web/` | Project website (landing page) and doctor portal | React 19, TypeScript, Vite, Recharts, SSE |
+| `mobile/` | Patient app (Android and iPhone) | React Native (Expo SDK 57), BLE, SVG, notifications |
+| `docs/screenshots/` | Screenshots for the thesis and presentation | |
 
-**Датчик и телефон: от нуля до подключения** (прошивка, питание, приложение, Bluetooth, что делать, если телефон не видит датчик) — [`docs/CONNECT.md`](docs/CONNECT.md).
+**Sensor and phone: from zero to connected** (firmware, power, app, Bluetooth, what to do if the phone does not see the sensor) — [`docs/CONNECT.md`](docs/CONNECT.md) (in Russian).
 
-Демо-аккаунты (создаются автоматически при `SEED_DEMO=1`):
-- врач `doctor@demo.kg` / `demo1234`, код для пациентов `DEMO42` (только для демо-адресов `@demo.kg`: пароль демо-врача публичный, поэтому настоящего пациента к нему привязать нельзя);
-- пациенты `aibek@demo.kg`, `gulmira@demo.kg`, `nurlan@demo.kg`, `sabina@demo.kg`, `ermek@demo.kg` / `demo1234`.
+Demo accounts (created automatically with `SEED_DEMO=1`):
+- doctor `doctor@demo.kg` / `demo1234`, patient code `DEMO42` (only for demo addresses `@demo.kg`: the demo doctor's password is public, so a real patient cannot be linked to it);
+- patients `aibek@demo.kg`, `gulmira@demo.kg`, `nurlan@demo.kg`, `sabina@demo.kg`, `ermek@demo.kg` / `demo1234`.
 
-При `SEED_DEMO=1` также включается **живое демо** (`backend/app/demo_live.py`): демо-пациенты каждые 6 секунд «присылают» показания,
-поэтому в кабинете они онлайн, а время от времени начинается приступ ФП с настоящей тревогой и записью ЭКГ. Отключить: `DEMO_LIVE=0`.
+`SEED_DEMO=1` also turns on the **live demo** (`backend/app/demo_live.py`): demo patients "send" readings every 6 seconds,
+so they are online in the portal, and from time to time an AF episode starts, with a real alert and an ECG recording. Turn off: `DEMO_LIVE=0`.
 
-## Что умеет версия 2 (Pro)
+## What version 2 (Pro) can do
 
-**Сайт и кабинет врача** (http://localhost:8000):
-- лендинг проекта с живым ЭКГ-монитором, результатами модели и описанием системы;
-- обзор: KPI, пациенты, требующие внимания, нагрузка ФП, лента тревог;
-- тревоги в реальном времени (SSE): всплывающее уведомление и звук, отметка «принято»;
-- пациенты: поиск (клавиша `/`), фильтры, сортировка, мини-графики пульса;
-- карточка пациента: пульс и эпизоды за 24 ч / 7 / 30 дней, минуты ФП по часам, эпизоды с разметкой «ФП подтверждена / ложная тревога», ЭКГ на миллиметровке (25 мм/с, RR-интервалы), симптомы, заметки врача;
-- печатный отчёт (PDF через печать), настройки профиля, код для пациентов, светлая/тёмная тема, RU/EN.
+**Website and doctor portal** (http://localhost:8000):
+- project landing page with a live ECG monitor, model results and a system description;
+- overview: KPIs, patients needing attention, AF burden, alert feed;
+- real-time alerts (SSE): pop-up notification and sound, "acknowledged" mark;
+- patients: search (`/` key), filters, sorting, heart-rate sparklines;
+- patient page: heart rate and episodes for 24 h / 7 / 30 days, AF minutes per hour, episodes labelled "AF confirmed / false alarm", ECG on grid paper (25 mm/s, RR intervals), symptoms, doctor's notes;
+- printable report (PDF via print), profile settings, patient code, light/dark theme, RU/EN.
 
-**Приложение пациента**:
-- онбординг, вход/регистрация с проверкой сервера, режим без сервера;
-- монитор: анимированное сердце в такт пульсу, кольцо вероятности ФП, **живая ЭКГ** по Bluetooth;
-- при начале ФП: вибрация, уведомление и **автоматическая запись ЭКГ** (10 с), которая уходит врачу;
-- запись ЭКГ вручную, дневник симптомов с выраженностью и ЭКГ, кнопка **SOS (103)** и звонок врачу;
-- история: нагрузка ФП, эпизоды с решением врача, графики, просмотр записанных ЭКГ;
-- экран устройства: батарея, сигнал Bluetooth, время инференса на чипе, потери пакетов, синхронизация;
-- светлая/тёмная тема, русский/английский, офлайн-очередь (данные не теряются без интернета).
+**Patient app**:
+- onboarding, sign-in/registration with a server check, serverless mode;
+- monitor: heart animated in time with the pulse, AF probability ring, **live ECG** over Bluetooth;
+- when AF starts: vibration, notification and an **automatic ECG recording** (10 s) that is sent to the doctor;
+- manual ECG recording, symptom diary with severity and ECG, **SOS (103)** button and a call to the doctor;
+- history: AF burden, episodes with the doctor's decision, charts, recorded ECGs;
+- device screen: battery, Bluetooth signal, on-chip inference time, packet loss, sync;
+- light/dark theme, Russian/English, offline queue (no data is lost without internet).
 
-**Новое в 2.1**:
-- **Telegram-бот**: тревога ФП врачу и близким с картинкой ЭКГ (миллиметровка, R-пики, RR в мс) и кнопкой «Принять»; `/status`, `/stop`; подключение по одноразовой ссылке (кабинет → Настройки, приложение → Профиль → «Близкие в Telegram»);
-- **объяснимость**: график Пуанкаре (RRₙ против RRₙ₊₁, SD1/SD2) в кабинете (вкладка «Анализ», окно ЭКГ) и в приложении (живой, по последним 60 с);
-- **CHA₂DS₂-VASc / CHA₂DS₂-VA** — калькулятор риска инсульта в карточке пациента, сохраняется на сервере, пациент видит итог в профиле;
-- **индекс качества сигнала** (0–100 %: плоская линия, правдоподобный пульс, одинаковая форма QRS, шум) — в приложении и на каждой ЭКГ;
-- **кыргызский язык** (KY) рядом с RU/EN — сайт, кабинет, приложение;
-- PostgreSQL (драйвер psycopg 3, проверено автотестами), GitHub Actions: тесты на SQLite и PostgreSQL, сборка веба, проверка приложения, «будильник» сервера (по расписанию каждые 10 минут; GitHub запускает его реже — см. раздел 3);
-- `ml/afib_lopo.ipynb` — проверка leave-one-patient-out на всех 23 пациентах MIT-BIH AFDB: чувствительность 98,3 %, специфичность 96,5 % (int8), найдено 226 из 226 эпизодов ФП ≥ 30 с; ложные тревоги 4,6 в час, с правилом «≥ 30 с» — 0,91 в час при 205 из 226 эпизодов (`ml/LOPO_RESULTS.md`);
-- `ml/afib_external_cinc2017.ipynb` — внешняя проверка на PhysioNet/CinC 2017 (8 528 записей, модель не менялась): 93,9 % / 95,4 %, ROC-AUC 0,983; 43 % записей слишком короткие для 32 ударов (`ml/EXTERNAL_CINC2017.md`).
+**New in 2.1**:
+- **Telegram bot**: AF alert to the doctor and family with an ECG picture (grid paper, R peaks, RR in ms) and an "Acknowledge" button; `/status`, `/stop`; connected with a one-time link (portal → Settings, app → Profile → "Family in Telegram");
+- **explainability**: Poincaré plot (RRₙ vs RRₙ₊₁, SD1/SD2) in the portal ("Analysis" tab, ECG window) and in the app (live, last 60 s);
+- **CHA₂DS₂-VASc / CHA₂DS₂-VA** stroke-risk calculator on the patient page, saved on the server; the patient sees the result in the profile;
+- **signal quality index** (0–100 %: flat line, plausible heart rate, consistent QRS shape, noise) — in the app and on every ECG;
+- **Kyrgyz language** (KY) next to RU/EN — website, portal, app;
+- PostgreSQL (psycopg 3 driver, covered by automated tests), GitHub Actions: tests on SQLite and PostgreSQL, web build, app check, server "wake-up" (scheduled every 10 minutes; GitHub runs it less often — see section 3);
+- `ml/afib_lopo.ipynb` — leave-one-patient-out validation on all 23 patients of MIT-BIH AFDB: sensitivity 98.3 %, specificity 96.5 % (int8), 226 of 226 AF episodes ≥ 30 s found; false alarms 4.6 per hour, with the "≥ 30 s" rule 0.91 per hour with 205 of 226 episodes (`ml/LOPO_RESULTS.md`);
+- `ml/afib_external_cinc2017.ipynb` — external validation on PhysioNet/CinC 2017 (8,528 recordings, model unchanged): 93.9 % / 95.4 %, ROC-AUC 0.983; 43 % of recordings are too short for 32 beats (`ml/EXTERNAL_CINC2017.md`).
 
-**Новое в 2.2 (октябрь 2026, три круга продукта — `docs/PRODUCT_PLAN.md`)**:
-- для пациента: проверка «30 секунд» с подготовкой и качеством сигнала, план проверок от врача, напоминания, дневник давления/сахара/веса (ввод вручную или **фото тонометра**, распознавание на телефоне), **семейный режим** (близкий видит «проверка сделана» в приложении или Telegram), **Telegram-бот пациента** на русском и кыргызском, **голосовые подсказки**, «Моя неделя», печатная сводка для участкового, **PDF ЭКГ 25 мм/с** для любого кардиолога, резервная копия/перенос, ссылки-приглашения (`/join?doctor=КОД`);
-- для врача: очередь «на утро» с отметкой «видел» (пациент получает уведомление), **аренда датчиков** (учёт, выдача, возврат, электроды, CSV, напоминания), тариф клиники по счёту;
-- модель оплаты (`docs/PRICING.md`): всё про безопасность бесплатно; «Семья» 30 дней пробно без карты; «Клиника 50» по счёту; проверки лимитов на сервере (`backend/app/plans.py`), RevenueCat для магазинов (выключен до появления ключей);
-- инженеру: экран **Стенд** (пакеты/с, потери, SNR как в Notebook 16, запись 60 с сырого сигнала), чек-лист дня датчика `docs/BOARD_DAY.md`, **сторожевые тесты вердикта** — 10 полосок с замороженными вердиктами проверяются на сервере, в телефоне и в коде чипа при каждом коммите;
-- исследования: `ml/PPG_VS_ECG.md` (PPG против ЭКГ, выбор — ЭКГ), `docs/REGULATORY_BRIEF_RU.md`, `docs/pilot/`, `docs/article/`.
+**New in 2.2 (October 2026, three product rounds — `docs/PRODUCT_PLAN.md`)**:
+- for the patient: "30-second" check with preparation and signal quality, check plan from the doctor, reminders, blood pressure/sugar/weight diary (manual entry or a **photo of the BP monitor**, recognised on the phone), **family mode** (a relative sees "check done" in the app or Telegram), **patient Telegram bot** in Russian and Kyrgyz, **voice prompts**, "My week", printable summary for the GP, **25 mm/s ECG PDF** for any cardiologist, backup/transfer, invitation links (`/join?doctor=CODE`);
+- for the doctor: "morning" queue with a "seen" mark (the patient gets a notification), **sensor rental** (inventory, hand-out, return, electrodes, CSV, reminders), clinic plan paid by invoice;
+- payment model (`docs/PRICING.md`): everything safety-related is free; "Family" 30-day trial without a card; "Clinic 50" by invoice; limits checked on the server (`backend/app/plans.py`), RevenueCat for the stores (off until keys exist);
+- for the engineer: **Bench** screen (packets/s, losses, SNR as in Notebook 16, 60 s raw-signal recording), sensor-day checklist `docs/BOARD_DAY.md`, **verdict guard tests** — 10 strips with frozen verdicts are checked on the server, on the phone and in the chip code on every commit;
+- research: `ml/PPG_VS_ECG.md` (PPG vs ECG, choice — ECG), `docs/REGULATORY_BRIEF_RU.md`, `docs/pilot/`, `docs/article/`.
 
 ---
 
-## 1. Запуск на компьютере (Mac)
+## 1. Running on a computer (Mac)
 
-**Бэкенд и веб-кабинет**, в первом терминале:
+**Backend and web portal**, in the first terminal:
 ```bash
 cd backend
 python3 -m venv .venv && source .venv/bin/activate
@@ -78,98 +80,98 @@ pip install -r requirements.txt
 SEED_DEMO=1 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Во втором терминале, один раз, собрать веб-кабинет:
+In a second terminal, once, build the web portal:
 ```bash
 cd web && npm install && npm run build
 ```
-Затем открыть http://localhost:8000 — это кабинет врача. Документация API: http://localhost:8000/docs.
-Для разработки веба с автообновлением: `cd web && npm run dev` → http://localhost:5173.
+Then open http://localhost:8000 — this is the doctor portal. API docs: http://localhost:8000/docs.
+For web development with hot reload: `cd web && npm run dev` → http://localhost:5173.
 
-Тесты бэкенда: `cd backend && pytest -q`.
+Backend tests: `cd backend && pytest -q`.
 
-## 2. Мобильное приложение
+## 2. Mobile app
 
-Для Bluetooth нужна **development build**, в Expo Go Bluetooth не работает:
+Bluetooth needs a **development build**; Bluetooth does not work in Expo Go:
 ```bash
 cd mobile
 npm install
-npx expo run:android      # телефон Android по USB (нужен Android Studio)
-# или
-npx expo run:ios          # iPhone (нужен Xcode)
-# или сборка в облаке без Android Studio:
+npx expo run:android      # Android phone over USB (needs Android Studio)
+# or
+npx expo run:ios          # iPhone (needs Xcode)
+# or a cloud build without Android Studio:
 npx eas-cli@latest build --profile development --platform android
 ```
 
-В приложении:
-1. При первом входе: адрес сервера (в одной Wi-Fi сети: `http://<IP-Mac>:8000`, после деплоя: `https://….onrender.com`), вход или регистрация. Кнопка «Демо-пациент» подставляет `aibek@demo.kg`. Код врача привязывает пациента к врачу (`DEMO42` работает только для демо-пациентов `@demo.kg`).
-2. **Монитор → «Подключить устройство»**: телефон найдёт плату *AFib-Monitor* по Bluetooth.
-   **«Демо-режим»** показывает всё без платы: симулятор шлёт те же пакеты, что и прошивка (статус + ЭКГ 125 Гц, норма ↔ ФП).
-3. Данные отправляются на сервер каждые 20 секунд. Без интернета они копятся в очереди на телефоне.
-4. При начале эпизода ФП приходит уведомление и вибрация, ЭКГ приступа сама уходит врачу.
+In the app:
+1. On first launch: server address (on the same Wi-Fi: `http://<Mac-IP>:8000`, after deployment: `https://….onrender.com`), sign in or register. The "Demo patient" button fills in `aibek@demo.kg`. The doctor's code links the patient to the doctor (`DEMO42` works only for demo patients `@demo.kg`).
+2. **Monitor → "Connect device"**: the phone finds the *AFib-Monitor* board over Bluetooth.
+   **"Demo mode"** shows everything without the board: a simulator sends the same packets as the firmware (status + ECG 125 Hz, normal ↔ AF).
+3. Data are sent to the server every 20 seconds. Without internet they wait in a queue on the phone.
+4. When an AF episode starts, a notification and vibration arrive, and the episode's ECG is sent to the doctor automatically.
 
-Быстрый просмотр интерфейса в браузере (без Bluetooth): `cd mobile && npx expo start --web`.
+Quick look at the interface in a browser (no Bluetooth): `cd mobile && npx expo start --web`.
 
-## 3. Размещение в интернете (бесплатно, Render.com)
+## 3. Hosting online (free, Render.com)
 
-1. Загрузить папку на GitHub (без `node_modules`, всё лишнее исключено в `.gitignore`).
-2. render.com → **New → Blueprint** → выбрать репозиторий. Файл `render.yaml` сам соберёт `Dockerfile` (веб + API в одном контейнере).
-3. Через 5–10 минут появится адрес вида `https://afib-monitor.onrender.com`. Его нужно ввести в приложении.
+1. Push the folder to GitHub (without `node_modules`; everything unneeded is excluded in `.gitignore`).
+2. render.com → **New → Blueprint** → choose the repository. `render.yaml` builds the `Dockerfile` itself (web + API in one container).
+3. After 5–10 minutes an address like `https://afib-monitor.onrender.com` appears. Enter it in the app.
 
-По умолчанию данные хранятся в SQLite. На бесплатном тарифе Render они сбрасываются при перезапуске, для демо это нормально, демо-данные создаются заново.
-Для постоянного хранения подключите PostgreSQL через переменную `DATABASE_URL` (подходит строка подключения Neon, Supabase или Render PostgreSQL; бесплатная база Render удаляется через 30 дней, Neon — нет).
+By default data are stored in SQLite. On Render's free plan they reset on restart; for a demo this is fine, the demo data are created again.
+For permanent storage connect PostgreSQL through the `DATABASE_URL` variable (a Neon, Supabase or Render PostgreSQL connection string works; Render's free database is deleted after 30 days, Neon's is not).
 
-**Telegram-бот.** В Telegram у @BotFather: `/newbot` → получить токен → в Render: *Environment* → `TELEGRAM_BOT_TOKEN = <токен>`. Сервер сам включит webhook на `https://<адрес>/api/telegram/webhook` (Render передаёт адрес в `RENDER_EXTERNAL_URL`). Локально без публичного адреса бот работает через long polling.
+**Telegram bot.** In Telegram, at @BotFather: `/newbot` → get the token → in Render: *Environment* → `TELEGRAM_BOT_TOKEN = <token>`. The server turns on the webhook at `https://<address>/api/telegram/webhook` by itself (Render passes the address in `RENDER_EXTERNAL_URL`). Locally, without a public address, the bot works through long polling.
 
-**Остальные переменные сервера** (все необязательные, задаются в Render → Environment, никогда в коде): `ADMIN_TOKEN` — ручная активация тарифов и страница «Статус» (`/app/admin`); `REVENUECAT_WEBHOOK_SECRET` — подписка «Семья» через магазины; `TELEGRAM_ADMIN_CHAT` — куда присылать заявки клиник на счёт; `PRODUCT_MODE`, `TZ_OFFSET_HOURS` — см. `backend/app/main.py`. В приложении: `EXPO_PUBLIC_RC_IOS` / `EXPO_PUBLIC_RC_ANDROID` — публичные ключи RevenueCat.
+**Other server variables** (all optional, set in Render → Environment, never in code): `ADMIN_TOKEN` — manual plan activation and the "Status" page (`/app/admin`); `REVENUECAT_WEBHOOK_SECRET` — "Family" subscription through the stores; `TELEGRAM_ADMIN_CHAT` — where clinic invoice requests go; `PRODUCT_MODE`, `TZ_OFFSET_HOURS` — see `backend/app/main.py`. In the app: `EXPO_PUBLIC_RC_IOS` / `EXPO_PUBLIC_RC_ANDROID` — public RevenueCat keys.
 
-**Без засыпания.** Бесплатный Render засыпает через 15 минут без запросов. Workflow `.github/workflows/keepalive.yml` по расписанию открывает `/api/health` каждые 10 минут (750 бесплатных часов в месяц хватает на один сервис без перерыва). На деле GitHub запускает такие задачи реже: в октябре 2026 медиана интервала была около 4 часов (`docs/engineering/TEST_REPORT.md` §8), поэтому после паузы первый запрос ждёт, пока сервер проснётся.
+**No sleeping.** Free Render sleeps after 15 minutes without requests. The `.github/workflows/keepalive.yml` workflow opens `/api/health` on a schedule every 10 minutes (750 free hours a month is enough for one service without a break). In practice GitHub runs such jobs less often: in October 2026 the median interval was about 4 hours (`docs/engineering/TEST_REPORT.md` §8), so after a pause the first request waits for the server to wake up.
 
-## 4. API (кратко)
+## 4. API (short)
 
-| Метод | Путь | Кто | Что делает |
+| Method | Path | Who | What it does |
 |---|---|---|---|
-| POST | `/api/auth/register` | все | регистрация (`role`: patient/doctor, `doctor_code`) |
-| POST | `/api/auth/login` | все | вход, выдаёт JWT |
-| GET | `/api/me` | все | профиль |
-| PUT | `/api/me/doctor` | пациент | привязать врача по коду |
-| POST | `/api/readings` | пациент | пакет показаний `{ts, state, prob, bpm}` |
-| GET | `/api/me/report?hours=24` | пациент | статистика и эпизоды |
-| GET | `/api/patients` | врач | пациенты, тревоги, нагрузка ФП за 24 ч |
-| PUT | `/api/me` | все | изменить профиль |
-| POST | `/api/symptoms` | пациент | симптом `{kinds[], severity 1–3, note}` |
-| POST | `/api/ecg` | пациент | запись ЭКГ `{ts, fs, samples[], reason}` |
-| GET | `/api/ecg/{id}` | пациент / его врач | отсчёты ЭКГ |
-| GET | `/api/overview` | врач | KPI и последние тревоги |
-| GET | `/api/alerts?status=new` | врач | тревоги; `POST /api/alerts/{id}/ack`, `/api/alerts/ack-all` |
-| GET | `/api/patients/{id}/report?hours=24` | врач | пульс, эпизоды, по часам, симптомы, ЭКГ, заметки |
-| POST | `/api/patients/{id}/notes` | врач | заметка (удаление: `DELETE …/notes/{id}`) |
-| POST | `/api/patients/{id}/episodes/review` | врач | разметка эпизода: `confirmed` / `false_alarm` / `clear` |
-| GET | `/api/stream?token=…` | врач | поток событий SSE: `alert`, `alert_ack`, `reading`, `symptom`, `ecg`, `telegram` |
-| GET/PUT | `/api/patients/{id}/risk` | врач | CHA₂DS₂-VASc: `{chf, hypertension, diabetes, stroke, vascular, birth_year?, sex?}`; пациент: `GET /api/me/risk` |
-| GET | `/api/telegram` | все | бот включён?, подключённые чаты; `POST /api/telegram/link` — одноразовая ссылка, `DELETE /api/telegram/links/{id}` |
-| — | `GET /api/ecg/{id}` | | теперь также `r_peaks`, `rr`, `poincare {points, sd1, sd2}`, `irregularity`, `quality {sqi, level}` |
+| POST | `/api/auth/register` | all | registration (`role`: patient/doctor, `doctor_code`) |
+| POST | `/api/auth/login` | all | sign-in, returns a JWT |
+| GET | `/api/me` | all | profile |
+| PUT | `/api/me/doctor` | patient | link to a doctor by code |
+| POST | `/api/readings` | patient | batch of readings `{ts, state, prob, bpm}` |
+| GET | `/api/me/report?hours=24` | patient | statistics and episodes |
+| GET | `/api/patients` | doctor | patients, alerts, AF burden for 24 h |
+| PUT | `/api/me` | all | edit profile |
+| POST | `/api/symptoms` | patient | symptom `{kinds[], severity 1–3, note}` |
+| POST | `/api/ecg` | patient | ECG recording `{ts, fs, samples[], reason}` |
+| GET | `/api/ecg/{id}` | patient / their doctor | ECG samples |
+| GET | `/api/overview` | doctor | KPIs and latest alerts |
+| GET | `/api/alerts?status=new` | doctor | alerts; `POST /api/alerts/{id}/ack`, `/api/alerts/ack-all` |
+| GET | `/api/patients/{id}/report?hours=24` | doctor | heart rate, episodes, per hour, symptoms, ECG, notes |
+| POST | `/api/patients/{id}/notes` | doctor | note (delete: `DELETE …/notes/{id}`) |
+| POST | `/api/patients/{id}/episodes/review` | doctor | episode label: `confirmed` / `false_alarm` / `clear` |
+| GET | `/api/stream?token=…` | doctor | SSE event stream: `alert`, `alert_ack`, `reading`, `symptom`, `ecg`, `telegram` |
+| GET/PUT | `/api/patients/{id}/risk` | doctor | CHA₂DS₂-VASc: `{chf, hypertension, diabetes, stroke, vascular, birth_year?, sex?}`; patient: `GET /api/me/risk` |
+| GET | `/api/telegram` | all | bot on?, linked chats; `POST /api/telegram/link` — one-time link, `DELETE /api/telegram/links/{id}` |
+| — | `GET /api/ecg/{id}` | | now also `r_peaks`, `rr`, `poincare {points, sd1, sd2}`, `irregularity`, `quality {sqi, level}` |
 
-**Как считается аналитика** (`backend/app/analytics.py`):
-- **эпизод ФП** — подряд идущие показания «ФП» без разрывов больше 60 с и общей длительностью не меньше 30 с (клиническое правило);
-- **нагрузка ФП (AF burden)** — доля времени мониторинга, проведённая в ФП;
-- **тревога** у врача создаётся в момент перехода «норма → ФП» и сразу приходит в кабинет по SSE.
+**How the analytics are computed** (`backend/app/analytics.py`):
+- **AF episode** — consecutive "AF" readings with no gaps longer than 60 s and a total duration of at least 30 s (clinical rule);
+- **AF burden** — share of monitored time spent in AF;
+- a doctor **alert** is created at the "normal → AF" transition and reaches the portal immediately over SSE.
 
-## 5. Что проверено
+## 5. What has been tested
 
-Полный отчёт с результатами, нагрузкой, доступностью, зависимостями и журналом дефектов — [`docs/engineering/TEST_REPORT.md`](docs/engineering/TEST_REPORT.md).
+Full report with results, load, accessibility, dependencies and defect log — [`docs/engineering/TEST_REPORT.md`](docs/engineering/TEST_REPORT.md).
 
-- Бэкенд: автотесты на SQLite и PostgreSQL (регистрация, роли и доступ, загрузка, эпизоды, правило 30 с, тревоги, симптомы, ЭКГ, заметки, разметка, SSE, R-пики/Пуанкаре/качество сигнала, CHA₂DS₂-VASc, полный сценарий Telegram-бота с поддельным API Telegram).
-- Веб: сборка без ошибок, все страницы проверены в браузере (светлая и тёмная тема, телефон), тревога в реальном времени — `docs/screenshots/`.
-- Мобильное приложение: TypeScript без ошибок, Android-бандл собирается, весь сценарий (онбординг → вход → демо-режим → ФП → запись ЭКГ → симптом → история → профиль) проверен в веб-превью с реальным сервером.
-- Протокол BLE: разбор пакетов статуса и ЭКГ в приложении совпадает с форматом прошивки.
-- Вердикт проверки: одинаковый код на чипе (`check30.h`), телефоне (`rr.ts`) и сервере (`ecgtools.py`); паритет на 40 синтетических полосках и 10 замороженных (`tools/parity/guard_strips.json`) — в CI; SNR на телефоне совпадает с Python ±1 дБ.
-- Прошивка с BLE компилируется для M5Stack CoreS3 и публикуется в Releases → `firmware-latest`; Android APK — `android-latest`. **На реальной плате ещё не запускалась**: порядок дня датчика — `docs/BOARD_DAY.md`.
-- Не проверено на реальных телефонах/датчике: фото тонометра (точность на 20 фото), голос, PDF, перенос из файла, ссылки-приглашения из мессенджеров — все помечены в `docs/PRODUCT_PLAN.md`.
+- Backend: automated tests on SQLite and PostgreSQL (registration, roles and access, upload, episodes, 30 s rule, alerts, symptoms, ECG, notes, labelling, SSE, R peaks/Poincaré/signal quality, CHA₂DS₂-VASc, full Telegram-bot scenario with a fake Telegram API).
+- Web: builds without errors, every page checked in a browser (light and dark theme, phone), real-time alert — `docs/screenshots/`.
+- Mobile app: TypeScript without errors, the Android bundle builds, the whole scenario (onboarding → sign-in → demo mode → AF → ECG recording → symptom → history → profile) checked in the web preview against a real server.
+- BLE protocol: the app's parsing of status and ECG packets matches the firmware format.
+- Check verdict: the same code on the chip (`check30.h`), phone (`rr.ts`) and server (`ecgtools.py`); parity on 40 synthetic strips and 10 frozen ones (`tools/parity/guard_strips.json`) — in CI; SNR on the phone matches Python within ±1 dB.
+- The firmware with BLE compiles for M5Stack CoreS3 and is published in Releases → `firmware-latest`; Android APK — `android-latest`. **Not yet run on a real board**: the sensor-day procedure is in `docs/BOARD_DAY.md`.
+- Not tested on real phones/sensor: BP-monitor photo (accuracy on 20 photos), voice, PDF, transfer from file, invitation links from messengers — all marked in `docs/PRODUCT_PLAN.md`.
 
-> Учебный проект. Не является медицинским изделием и не заменяет врача.
+> Student project. Not a medical device and does not replace a doctor.
 
 
-## Лицензия
-Код — [MIT](LICENSE). Схема и файлы платы (`hardware/`) — [CC BY-SA 4.0](hardware/LICENSE.md): в них использованы открытые работы SparkFun и Espressif.
+## License
+Code — [MIT](LICENSE). Schematic and board files (`hardware/`) — [CC BY-SA 4.0](hardware/LICENSE.md): they use open work by SparkFun and Espressif.
 
-**Не является медицинским изделием.** Алгоритмы проверены только на открытых базах ЭКГ (PhysioNet); устройство не зарегистрировано и не предназначено для постановки диагноза.
+**Not a medical device.** The algorithms were tested only on open ECG databases (PhysioNet); the device is not registered and is not intended for diagnosis.
