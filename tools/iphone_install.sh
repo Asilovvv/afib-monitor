@@ -46,17 +46,43 @@ else
 fi
 
 echo "== Сборка Release и установка на iPhone (5–15 минут). Если спросят телефон — выберите свой."
-if ! npx expo run:ios --device --configuration Release </dev/tty; then
-  echo
-  echo "Сборка не прошла. Если дело в подписи (signing):"
-  echo "  1. open $DIR/mobile/ios/*.xcworkspace"
-  echo "  2. слева проект → вкладка Signing & Capabilities → Team = ваш «(Personal Team)»;"
-  echo "     если Bundle Identifier занят — поменяйте на свой, например kg.asilov.afibmonitor (и дальше всегда тот же);"
+LOG="$DIR/mobile/.expo/afib-install.log"; mkdir -p "$(dirname "$LOG")"
+# `script` keeps the terminal interactive (device prompt) and saves the output, so the reason of a failure is read
+# from the log instead of guessed: Expo exits non-zero both when the build fails and when only the launch fails.
+: > "$LOG"
+IN=/dev/tty; (exec </dev/tty) 2>/dev/null || IN=/dev/null
+script -q "$LOG" npx expo run:ios --device --configuration Release <"$IN" || true
+if [ ! -s "$LOG" ]; then echo "Сборка не запустилась (пустой журнал $LOG). Запустите команду ещё раз в Терминале."; exit 1; fi
+
+signing_help() {
+  echo "  1. Откроется Xcode с проектом. Слева — проект AFibMonitor → вкладка Signing & Capabilities."
+  echo "  2. Automatically manage signing — галочка; Team = ваш «(Personal Team)»; сверху выбран ваш iPhone."
+  echo "     Подождите, пока под Team будет «Provisioning Profile: Xcode Managed Profile» без красных ошибок."
+  echo "     Если Bundle Identifier занят — поменяйте на свой, например kg.asilov.afibmonitor (и дальше всегда тот же);"
   echo "     если есть строка Push Notifications — удалите её крестиком."
   echo "  3. Запустите эту команду ещё раз."
+}
+until_date=$(date -v+7d '+%d.%m.%Y' 2>/dev/null || date -d '+7 days' '+%d.%m.%Y')
+if grep -q "not been explicitly trusted" "$LOG"; then
+  echo
+  echo "Приложение УСТАНОВЛЕНО, но iPhone ещё не доверяет новой подписи, поэтому Mac не смог его открыть. На iPhone:"
+  echo "  Настройки → Основные → VPN и управление устройством → ваш Apple ID → «Доверять», затем откройте AFib Monitor."
+  echo "Подпись действует до $until_date. Команду повторять не нужно."
+  exit 0
+elif grep -q "No profiles for" "$LOG"; then
+  echo
+  echo "Сборка остановилась на подписи: профиль на 7 дней закончился, Xcode должен выдать новый (около минуты)."
+  signing_help
+  open "$DIR"/mobile/ios/*.xcworkspace 2>/dev/null || true
+  exit 1
+elif grep -qE "BUILD FAILED|CommandError|^Error:" "$LOG"; then
+  echo
+  echo "Сборка не прошла. Полный вывод сохранён: $LOG"
+  echo "Если в нём есть слова signing / provisioning / Team:"
+  signing_help
   exit 1
 fi
 echo
-echo "Готово. Подпись действует до $(date -v+7d '+%d.%m.%Y'): после этого запустите эту же команду ещё раз."
+echo "Готово. Подпись действует до $until_date: после этого запустите эту же команду ещё раз."
 echo "Первый запуск на iPhone: Настройки → Основные → VPN и управление устройством → ваш Apple ID → «Доверять»."
 echo "Дальше — подключение датчика: docs/CONNECT.md, шаг 4."
